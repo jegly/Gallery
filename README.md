@@ -77,7 +77,7 @@ Release APKs use hybrid signing (APK Signature Scheme v3.2): the original app ke
 
 | File | SHA-256 |
 |---|---|
-| `Gallery-4.2.3-PQC-signed.apk` | *sha256:304c313b043194fb44e771d01acc3b711226a97b28333745c2b502324df0d0db* |
+| `Gallery-4.2.6-PQC-signed.apk` | *sha256:5430d725d25b1ceecd74e715d48ff2e91117b6a2c698f204e6994412101b852a* |
 
 ### Signing certificate
 
@@ -95,6 +95,6 @@ On Android 17 and later the APK is also verified through its post-quantum APK Si
 Verify a download (`apksigner` from build-tools 37.0.0 on JDK 25 shows all three keys):
 
 ```bash
-sha256sum Gallery-4.2.3-PQC-signed.apk
-apksigner verify --print-certs Gallery-4.2.3-PQC-signed.apk | grep SHA-256
+sha256sum Gallery-4.2.6-PQC-signed.apk
+apksigner verify --print-certs Gallery-4.2.6-PQC-signed.apk | grep SHA-256
 ```
