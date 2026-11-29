@@ -126,12 +126,10 @@ fun IntentViewerScreen(
 
     DisposableEffect(Unit) {
         val window = activity.window
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val ctrl = WindowInsetsControllerCompat(window, window.decorView)
         ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         ctrl.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             ctrl.show(WindowInsetsCompat.Type.systemBars())
         }
     }

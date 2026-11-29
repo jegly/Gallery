@@ -46,7 +46,6 @@ class EditActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         if (intent.getStringExtra(EditorViewModel.EXTRA_URI) == null) {
             finish()
@@ -56,6 +55,10 @@ class EditActivity : ComponentActivity() {
         setContent {
             val s by settings.state.collectAsStateWithLifecycle()
             val view = LocalView.current
+            DisposableEffect(s.blockScreenshots) {
+                if (s.blockScreenshots) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                onDispose { if (s.blockScreenshots) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+            }
             DisposableEffect(s.filterTouches) {
                 view.filterTouchesWhenObscured = s.filterTouches
                 onDispose { }

@@ -381,47 +381,93 @@ class MediaRepository @Inject constructor(
 
     /** Copies external URIs into Pictures/Gal via MediaStore. Returns the number successfully imported. */
     suspend fun importFiles(uris: List<Uri>): Int = withContext(Dispatchers.IO) {
+        uris.count { importOne(it) != null }
+    }
+
+    /**
+     * Finds the MediaStore id of an item that [uri] already points at, or whose name and size
+     * match one already in the library (e.g. a file manager handing over its own provider URI
+     * for a photo that MediaStore already indexes). Returns null if the library doesn't hold it.
+     */
+    suspend fun findInLibrary(uri: Uri): Long? = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
-        var count = 0
-        for (uri in uris) {
-            try {
-                val mimeType = resolver.getType(uri) ?: continue
-                if (!mimeType.startsWith("image/") && !mimeType.startsWith("video/")) continue
+        val files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val idCol = MediaStore.Files.FileColumns._ID
 
-                val displayName = resolver.query(
-                    uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
-                    null, null, null,
-                )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-                    ?: "${System.currentTimeMillis()}"
-
-                val collection = if (mimeType.startsWith("video/"))
-                    MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                else
-                    MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Gal")
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-
-                val destUri = resolver.insert(collection, values) ?: continue
-                try {
-                    resolver.openInputStream(uri)?.use { input ->
-                        resolver.openOutputStream(destUri)?.use { output -> input.copyTo(output) }
-                    }
-                    resolver.update(
-                        destUri,
-                        ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
-                        null, null,
-                    )
-                    count++
-                } catch (e: Exception) {
-                    resolver.delete(destUri, null, null)
-                }
-            } catch (_: Exception) {}
+        // A MediaStore URI (content://media/external/...) names its row directly.
+        if (uri.authority == MediaStore.AUTHORITY && uri.pathSegments.firstOrNull() == "external") {
+            val id = runCatching { android.content.ContentUris.parseId(uri) }.getOrNull()
+            if (id != null) {
+                val exists = resolver.query(
+                    files, arrayOf(idCol), "$idCol=?", arrayOf(id.toString()), null,
+                )?.use { it.moveToFirst() } == true
+                if (exists) return@withContext id
+            }
         }
-        count
+
+        val (name, size) = resolver.query(
+            uri,
+            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE),
+            null, null, null,
+        )?.use { c ->
+            if (c.moveToFirst()) {
+                val n = c.getString(0)
+                val sz = if (c.isNull(1)) -1L else c.getLong(1)
+                n to sz
+            } else null
+        } ?: return@withContext null
+        if (name.isNullOrBlank() || size <= 0) return@withContext null
+
+        resolver.query(
+            files, arrayOf(idCol),
+            "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.SIZE}=? AND " +
+                "${MediaStore.Files.FileColumns.IS_TRASHED}=0",
+            arrayOf(name, size.toString()), null,
+        )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+    }
+
+    /** Copies one external image/video into Pictures/Gal. Returns the new MediaStore URI, or null. */
+    suspend fun importOne(uri: Uri): Uri? = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        try {
+            val mimeType = resolver.getType(uri) ?: return@withContext null
+            if (!mimeType.startsWith("image/") && !mimeType.startsWith("video/")) return@withContext null
+
+            val displayName = resolver.query(
+                uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
+                null, null, null,
+            )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+                ?: "${System.currentTimeMillis()}"
+
+            val collection = if (mimeType.startsWith("video/"))
+                MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            else
+                MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Gal")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+
+            val destUri = resolver.insert(collection, values) ?: return@withContext null
+            try {
+                resolver.openInputStream(uri)?.use { input ->
+                    resolver.openOutputStream(destUri)?.use { output -> input.copyTo(output) }
+                }
+                resolver.update(
+                    destUri,
+                    ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
+                    null, null,
+                )
+                destUri
+            } catch (e: Exception) {
+                resolver.delete(destUri, null, null)
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 }
