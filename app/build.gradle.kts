@@ -81,7 +81,7 @@ android {
 // native/editor is a Rust crate (Grainhouse's editing library behind a JNI bridge);
 // cargo-ndk builds libgal_editor.so for each ABI in abiFilters.
 
- /** rustup's cargo (Android Studio may not see rustup's PATH), else cargo on PATH; `CARGO` overrides. */
+/** rustup's cargo (Android Studio may not see rustup's PATH), else cargo on PATH; `CARGO` overrides. */
 val cargoExecutable: String = providers.environmentVariable("CARGO").orNull
     ?: File(System.getProperty("user.home"), ".cargo/bin/cargo").takeIf { it.isFile }?.absolutePath
     ?: "cargo"
@@ -199,6 +199,8 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Hilt 2.61 ships kotlin-metadata-jvm 2.4.x, which rejects Kotlin 2.5 metadata. Drop once Hilt catches up.
+    ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
     implementation(libs.hilt.navigation.compose)
 
     // Room
