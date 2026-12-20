@@ -28,7 +28,7 @@ compose-ui = { group = "androidx.compose.ui", name = "ui" }
 compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
-compose-material3 = { group = "androidx.compose.material3", name = "material3", version = "1.6.0-alpha02" }
+compose-material3 = { group = "androidx.compose.material3", name = "material3", version = "1.6.0-alpha03" }
 compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 compose-animation = { group = "androidx.compose.animation", name = "animation" }
 compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
@@ -81,7 +81,7 @@ window = { group = "androidx.window", name = "window", version.ref = "window" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 
 # Core
-core-ktx = { group = "androidx.core", name = "core-ktx", version = "1.19.1" }
+core-ktx = { group = "androidx.core", name = "core-ktx", version = "1.20.0" }
 splashscreen = { group = "androidx.core", name = "core-splashscreen", version = "1.2.0" }
 documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
 
